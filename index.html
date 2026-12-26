@@ -279,6 +279,13 @@ h1.inst .w0{color:#c8322b}h1.inst .w1{color:#17639a}h1.inst .w2{color:#2b2b2b}
 .cta #fab{background:#4f9a5b;color:#fff;border:2px solid #cfe8b8;padding:12px 30px;border-radius:999px;min-width:0;animation:none;box-shadow:0 6px 16px #4f9a5b44}
 .cta #fab b{font-size:1.12rem;font-weight:600}.cta #fab small{font-size:.86rem;opacity:.92}
 @media (prefers-reduced-motion:reduce){.cta #fab{animation:none}}
+
+#adm-open{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:36px;height:26px;padding:0;border:1px solid #ccc;border-radius:5px;overflow:hidden;background:#fff;opacity:.75;cursor:pointer}#adm-open:hover{opacity:1}#adm-open svg{display:block;width:100%;height:100%}
+#adm{position:fixed;inset:0;z-index:50;background:#faf9f6;overflow:auto}#adm[hidden],#adm [hidden]{display:none!important}.adm-wrap{max-width:720px;margin:0 auto;padding:16px}
+.adm-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.adm-head strong{display:flex;align-items:center;gap:10px;font-size:1.25rem}.adm-head svg{width:40px;border:1px solid #ddd;border-radius:4px}
+#adm-lock{max-width:300px;margin:60px auto;text-align:center;display:grid;gap:12px}#adm input{font:inherit;padding:10px 14px;border:2px solid var(--line);border-radius:12px;min-width:0}#adm-code{text-align:center;font-size:1.6rem;letter-spacing:.3em}#adm-msg{color:#a3261e;margin:0;min-height:1.4em}
+.adm-tools{display:flex;gap:8px;flex-wrap:wrap}.adm-tools input{flex:1}.adm-note{color:var(--mute);font-size:.9rem;margin:6px 0}
+#adm article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}#adm article header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:0;margin:0;text-align:left}#adm article p{margin:4px 0;text-shadow:none}#adm article time{color:var(--mute);font-size:.85rem}
 </style>
 <div id="reader" role="dialog" aria-modal="true" aria-label="หนังสือ">
 <div class="top"><strong id="rtitle"></strong><button id="close">✕ ปิดหนังสือ</button></div>
@@ -3621,6 +3628,7 @@ function placeResult(){
  ${saveBox()}
  <button class="btn" data-book="${r}">เปิดเล่ม ${b.id}</button> <button class="btn alt" id="again">ประเมินใหม่</button></div>`;
  $('test').scrollTop=0;
+ admLog();
  const el=$('num'),t0=performance.now();(function f(t){const k=Math.min((t-t0)/1200,1);el.textContent=Math.round(score*k);if(k<1&&el.isConnected)requestAnimationFrame(f)})(t0);
 }
 function guide(){$('quiz').innerHTML=`<p><strong>แต่ละระดับควรเรียนอะไร</strong></p>${BOOKS.map((b,i)=>`<div class="gd" style="--c:${b.c}"><b>${b.id}</b><div><strong>${b.lv}</strong><br>${b.about}</div></div>`).join('')}<button class="btn" id="again">‹ กลับ</button>`;$('test').scrollTop=0}
@@ -3675,7 +3683,7 @@ async function drawShot(){
  y+=Math.ceil(R.parts.length/4)*70+10;line('ผลประเมินเบื้องต้น ส่งรูปนี้ให้แอดมินเพื่อยืนยันระดับ',26,'#62615e');
  const out=document.createElement('canvas');out.width=W;out.height=Math.ceil(y+50);out.getContext('2d').drawImage(c,0,0);return out}
 async function saveImage(){
- const btn=$('saveimg');btn.disabled=true;
+ const btn=$('saveimg');btn.disabled=true;admLog();
  try{const c=await drawShot(),url=c.toDataURL('image/png'),blob=await new Promise(r=>c.toBlob(r,'image/png')),filename='GeeJ-result-'+BOOKS[R.i].id+'.png';
   shot=new File([blob],filename,{type:'image/png'});
   const share=navigator.canShare&&navigator.canShare({files:[shot]});
@@ -3702,6 +3710,7 @@ function submitQuiz(){
  marks.push(`${BOOKS[lv].id}: ${right}/${n}`);
  if(solo){const ok=right>=Math.ceil(n*.75),nx=Math.min(ok?lv+1:lv,BOOKS.length-1),b=BOOKS[nx];R={i:lv,tally:tally(picks),score:'ได้ '+right+' / '+n+' คะแนน',parts:[[BOOKS[lv].id,right+'/'+n]],single:1};
   $('quiz').innerHTML=`<div class="stamp">${right}/${n}</div>${tallyBox(picks)}<h3>${ok?'ผ่านระดับ '+BOOKS[lv].id+' แล้ว':'แนะนำให้เรียนเล่ม '+BOOKS[lv].id}</h3><p>${ok?(lv==BOOKS.length-1?'ผ่านครบเล่มสูงสุดแล้ว ยอดเยี่ยมมาก ปรึกษาครู GeeJ เรื่องคอร์สขั้นต่อไปได้เลย':'ลองเรียนหรือทดสอบเล่ม '+b.id+' ต่อได้'):b.about}</p>${marksGrid(picks)}${saveBox()}<button class="btn" data-book="${nx}">เปิดเล่ม ${b.id}</button> <button class="btn alt" id="again">เลือกเล่มอื่น</button>`;return}
+  admLog();
  const ok=right>=Math.ceil(n*.75);qn=right=0;
  if(ok){passed.push(lv);
   if(lv==BOOKS.length-1){$('quiz').innerHTML=`<div class="stamp">합격</div><h3>ผ่านถึงเล่มสูงสุด 6B</h3><p class="scores">${marks.join(' · ')}</p><p>ปรึกษาครู GeeJ เรื่องคอร์สขั้นต่อไปได้เลย</p><button class="btn alt" id="again">ประเมินใหม่</button>`;return}
@@ -3747,6 +3756,52 @@ matchMedia('(max-width:700px)').addEventListener('change',()=>cur&&$('reader').c
 for(let i=0;i<14;i++){const p=document.createElement('i');p.className='petal';p.style.cssText=`left:${(i*7.3+Math.random()*5)%100}%;animation-duration:${16+Math.random()*12}s;animation-delay:${-Math.random()*28}s`;$('drift').append(p)}
 [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎ'].forEach((c,i)=>{const e=document.createElement('span');e.className='jamo';e.textContent=c;e.style.cssText=`left:${i*10+3}%;animation-duration:${26+Math.random()*18}s;animation-delay:${-Math.random()*40}s`;$('drift').append(e)});
 shelf();menu();
+</script>
+<button id="adm-open" type="button" title="สำหรับผู้ดูแล" aria-label="สำหรับผู้ดูแล"><svg viewBox="0 0 90 60" aria-hidden="true"><rect width="90" height="60" fill="#fff"/><g transform="translate(45 30) rotate(33.7)"><path d="M-15 0a15 15 0 0 1 30 0z" fill="#cd2e3a"/><path d="M-15 0a15 15 0 0 0 30 0z" fill="#0047a0"/><circle cx="-7.5" r="7.5" fill="#cd2e3a"/><circle cx="7.5" r="7.5" fill="#0047a0"/></g><g transform="translate(45 30) rotate(33.7) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v15h-2.5z"/><path d="M-1.25 -7.5h2.5v15h-2.5z"/><path d="M2.5 -7.5h2.5v15h-2.5z"/></g><g transform="translate(45 30) rotate(-33.7) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v15h-2.5z"/><path d="M-1.25 -7.5h2.5v7h-2.5zM-1.25 .5h2.5v7h-2.5z"/><path d="M2.5 -7.5h2.5v15h-2.5z"/></g><g transform="translate(45 30) rotate(146.3) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v7h-2.5zM-5.0 .5h2.5v7h-2.5z"/><path d="M-1.25 -7.5h2.5v15h-2.5z"/><path d="M2.5 -7.5h2.5v7h-2.5zM2.5 .5h2.5v7h-2.5z"/></g><g transform="translate(45 30) rotate(-146.3) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v7h-2.5zM-5.0 .5h2.5v7h-2.5z"/><path d="M-1.25 -7.5h2.5v7h-2.5zM-1.25 .5h2.5v7h-2.5z"/><path d="M2.5 -7.5h2.5v7h-2.5zM2.5 .5h2.5v7h-2.5z"/></g></svg></button>
+<div id="adm" hidden><div class="adm-wrap">
+<div class="adm-head"><strong><svg viewBox="0 0 90 60" aria-hidden="true"><rect width="90" height="60" fill="#fff"/><g transform="translate(45 30) rotate(33.7)"><path d="M-15 0a15 15 0 0 1 30 0z" fill="#cd2e3a"/><path d="M-15 0a15 15 0 0 0 30 0z" fill="#0047a0"/><circle cx="-7.5" r="7.5" fill="#cd2e3a"/><circle cx="7.5" r="7.5" fill="#0047a0"/></g><g transform="translate(45 30) rotate(33.7) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v15h-2.5z"/><path d="M-1.25 -7.5h2.5v15h-2.5z"/><path d="M2.5 -7.5h2.5v15h-2.5z"/></g><g transform="translate(45 30) rotate(-33.7) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v15h-2.5z"/><path d="M-1.25 -7.5h2.5v7h-2.5zM-1.25 .5h2.5v7h-2.5z"/><path d="M2.5 -7.5h2.5v15h-2.5z"/></g><g transform="translate(45 30) rotate(146.3) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v7h-2.5zM-5.0 .5h2.5v7h-2.5z"/><path d="M-1.25 -7.5h2.5v15h-2.5z"/><path d="M2.5 -7.5h2.5v7h-2.5zM2.5 .5h2.5v7h-2.5z"/></g><g transform="translate(45 30) rotate(-146.3) translate(-25 0)" fill="#111"><path d="M-5.0 -7.5h2.5v7h-2.5zM-5.0 .5h2.5v7h-2.5z"/><path d="M-1.25 -7.5h2.5v7h-2.5zM-1.25 .5h2.5v7h-2.5z"/><path d="M2.5 -7.5h2.5v7h-2.5zM2.5 .5h2.5v7h-2.5z"/></g></svg> สำหรับผู้ดูแล</strong><button type="button" id="adm-close" class="btn alt">ปิด</button></div>
+<form id="adm-lock"><p>ใส่รหัสผู้ดูแล</p><input id="adm-code" type="password" inputmode="numeric" maxlength="8" autocomplete="off"><button class="btn" id="adm-go">เข้าสู่ระบบ</button><p id="adm-msg" role="alert"></p></form>
+<div id="adm-main" hidden><p id="adm-src" class="adm-note"></p>
+<div class="adm-tools"><input id="adm-q" placeholder="ค้นหาชื่อ เล่ม หรือวันที่"><button type="button" class="btn alt" id="adm-csv">ดาวน์โหลด CSV</button></div>
+<p id="adm-count" class="adm-note"></p><div id="adm-list"></div></div>
+</div></div>
+<script>
+// วาง URL ของ Google Apps Script ที่นี่เพื่อเก็บผลจากทุกเครื่อง
+const ADM_URL='';
+const ADM_HASH='9ba0334169d3e74f98ce9ae7e69970d2f23b44684722fd1d3f75686b50c2d58b';
+(()=>{
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let device=get('geej-device');if(!device){device=uid();put('geej-device',device)}
+let rows=[],mem={d:'',n:0};
+const post=o=>fetch(ADM_URL,{method:'POST',body:JSON.stringify(o),headers:{'Content-Type':'text/plain;charset=utf-8'}}).then(r=>r.json());
+window.admLog=()=>{
+ if(!R||!R.tally)return;R.log=R.log||uid();
+ const row={id:R.log,time:new Date().toISOString(),name:($('sname')?.value.trim()||info.name||''),type:R.single?'ทดสอบเล่ม '+BOOKS[R.i].id:'แบบทดสอบรวม 30 ข้อ',score:R.tally.ok,total:R.tally.n,wrong:R.tally.no,skip:R.tally.skip,book:BOOKS[R.i].id,parts:R.parts.filter(p=>p[1]!='–').map(p=>p.join(' ')).join(' | '),dur:info.dur||'',aim:(info.aim||[]).join(', '),note:info.note||''};
+ const all=get('geej-history',[]),k=all.findIndex(x=>x.id==row.id);if(k>=0){row.time=all[k].time;all[k]=row}else all.push(row);put('geej-history',all.slice(-500));
+ if(ADM_URL)post({action:'save',row}).catch(()=>{})};
+const today=()=>new Date().toLocaleDateString('en-CA'),tries=()=>{const v=get('geej-adm-try',mem);return v.d==today()?v:{d:today(),n:0}};
+const msg=m=>$('adm-msg').textContent=m;
+function lockState(){const left=10-tries().n;$('adm-code').disabled=$('adm-go').disabled=left<=0;msg(left<=0?'ใส่รหัสผิดครบ 10 ครั้งแล้ว ลองใหม่ได้หลังเที่ยงคืน':left<10?'เหลือโอกาสอีก '+left+' ครั้งในวันนี้':'')}
+function wrong(){const v=tries();v.n++;mem=v;put('geej-adm-try',v);lockState();if(v.n<10)msg('รหัสไม่ถูกต้อง เหลืออีก '+(10-v.n)+' ครั้งในวันนี้')}
+const show=o=>{$('adm').hidden=!o;document.body.style.overflow=o?'hidden':'';if(o){$('adm-lock').hidden=false;$('adm-main').hidden=true;$('adm-code').value='';rows=[];$('adm-list').innerHTML='';lockState()}};
+async function login(){
+ if(tries().n>=10)return lockState();
+ const code=$('adm-code').value.trim();if(!code)return;$('adm-code').value='';
+ if(ADM_URL){msg('กำลังตรวจสอบ…');let res;try{res=await post({action:'list',code,device})}catch(e){return msg('เชื่อมต่อฐานข้อมูลไม่ได้ ลองใหม่อีกครั้ง')}
+  if(!res.ok){if(res.error=='locked'){mem={d:today(),n:10};put('geej-adm-try',mem);return lockState()}return wrong()}rows=res.rows}
+ else{const x=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('geej:'+code));if([...new Uint8Array(x)].map(b=>b.toString(16).padStart(2,'0')).join('')!=ADM_HASH)return wrong();rows=get('geej-history',[])}
+ rows.sort((a,b)=>String(b.time).localeCompare(String(a.time)));
+ $('adm-lock').hidden=true;$('adm-main').hidden=false;$('adm-q').value='';
+ $('adm-src').textContent=ADM_URL?'ผลจากทุกเครื่องที่ส่งเข้าฐานข้อมูลของสถาบัน':'ตอนนี้ยังไม่ได้เชื่อมฐานข้อมูล จึงเห็นเฉพาะผลที่ทำในเครื่องนี้เท่านั้น';draw()}
+const when=s=>{const d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})};
+const found=()=>{const q=$('adm-q').value.trim().toLowerCase();return rows.filter(r=>!q||[r.name,r.book,r.type,when(r.time)].join(' ').toLowerCase().includes(q))};
+function draw(){const f=found();$('adm-count').textContent='ทั้งหมด '+f.length+' รายการ';
+ $('adm-list').innerHTML=f.map(r=>`<article><header><b>${esc(r.name||'ไม่ระบุชื่อ')}</b><time>${esc(when(r.time))}</time></header><p>${esc(r.type)} · ได้ <b>${esc(r.score)}/${esc(r.total)}</b> · เหมาะกับเล่ม <b>${esc(r.book)}</b></p><p>ถูก ${esc(r.score)} · ผิด ${esc(r.wrong)} · ยังไม่รู้ ${esc(r.skip)}</p><p class="adm-note">คะแนนรายระดับ: ${esc(r.parts)}</p>${[r.dur&&'เรียนมา: '+r.dur,r.aim&&'เป้าหมาย: '+r.aim,r.note&&'ข้อความ: '+r.note].filter(Boolean).map(x=>`<p class="adm-note">${esc(x)}</p>`).join('')}</article>`).join('')||'<p class="adm-note">ยังไม่มีประวัติ</p>'}
+function csv(){const cols=['time','name','type','score','total','wrong','skip','book','parts','dur','aim','note'],cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[cols.join(','),...found().map(r=>cols.map(c=>cell(c=='time'?when(r[c]):r[c])).join(','))].join('\r\n')],{type:'text/csv'}));a.download='GeeJ-history.csv';document.body.append(a);a.click();a.remove()}
+$('adm-open').onclick=()=>show(true);$('adm-close').onclick=()=>show(false);$('adm-lock').onsubmit=e=>{e.preventDefault();login()};$('adm-q').oninput=draw;$('adm-csv').onclick=csv;
+})();
 </script>
 </body>
 </html>
