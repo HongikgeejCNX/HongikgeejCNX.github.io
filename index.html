@@ -102,7 +102,7 @@ header p,h2,h2+p{text-shadow:0 0 6px #fff,0 0 12px #fff}
 .q{font-size:1.45rem;margin:16px 0}
 .opts{display:grid;gap:10px}
 .opts button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px;font-size:1.2rem}
-.opts button:hover{border-color:var(--red);background:#faf6f5}
+.opts button:hover{border-color:var(--red);background:#faf6f5}.opts button.sel{border-color:#222;background:#eef6e4;font-weight:600}.nav{display:flex;justify-content:space-between;gap:10px;margin:14px 0 6px}.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}.nums button{border:2px solid var(--line);background:#eef6e4;border-radius:10px;padding:8px 0;font-size:1rem}.res .dial{width:150px;height:150px}.tally{display:flex;gap:10px;justify-content:center;margin:12px 0 0}.tally div{flex:1;max-width:110px;border-radius:12px;padding:8px 0;font-size:1rem}.tally b{display:block;font-size:1.9rem;line-height:1.2}.tally .ok{background:#e3f4da;color:#2f6b1f}.tally .no{background:#fbe4e2;color:#a3261e}.tally .skip{background:#f1f0ec;color:#62615e}.tnote{color:var(--mute);font-size:.95rem;margin:6px 0}.nums.done span{border:2px solid transparent;border-radius:10px;padding:6px 0;text-align:center}.nums.done .ok{background:#e3f4da;color:#2f6b1f}.nums.done .no{background:#fbe4e2;color:#a3261e}.nums.done .skip{border:2px dashed var(--line);color:#62615e}.nums button.skip{background:#fff;border-style:dashed}
 .dots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dots span{width:44px;padding:2px 0;border-radius:9px;background:#f1efeb;font-size:.9rem}.dots span.on{background:var(--red);color:#fff}.dots span.ok{background:var(--jade);color:#fff}
 .stamp{display:inline-grid;place-items:center;width:128px;height:128px;border:2px solid var(--red);border-radius:50%;color:var(--red);font:300 2.8rem "Noto Sans KR",sans-serif;transform:rotate(-12deg);animation:stamp .6s both}
 @keyframes stamp{from{transform:scale(2.6) rotate(20deg);opacity:0}}
@@ -3552,23 +3552,29 @@ function result(i){const b=BOOKS[i];const sc=marks.map(m=>m.split(': '));R={i,sc
 const NQ=[2,2,2,2,2,2,3,3,3,3,3,3];let P=null;
 const shuf=a=>[...a].sort(()=>Math.random()-.5);
 function placeItems(){return NQ.flatMap((n,i)=>{const all=[...new Map(QUIZ[i].flat().map(q=>[q[0],q])).values()],hard=shuf(all.filter(q=>q[2]==3&&/___|밑줄/.test(q[0]))),rest=shuf(all.filter(q=>q[2]==2));return[...hard,...rest].slice(0,n).map(q=>({b:i,q}))})}
-function placeStart(){P={items:placeItems(),k:0,c:Array(12).fill(0),done:Array(12).fill(0)};placeQ()}
-function placeQ(){const{b,q}=P.items[P.k];
- $('quiz').innerHTML=`<div class="prog"><i style="width:${P.k/30*100}%"></i></div><p style="color:var(--mute);margin:6px 0">ข้อ ${P.k+1}/30 · ระดับ <b style="color:${BOOKS[b].c}">${BOOKS[b].id}</b></p><div class="q ko">${q[0]}</div><div class="opts">${shuf(q[1]).map(x=>`<button class="ko" data-p="${x==q[1][0]?1:0}">${x}</button>`).join('')}<button data-p="0">ยังไม่รู้</button></div><button class="back" id="again">‹ ออกจากแบบทดสอบ</button>`}
+function placeStart(){qz=null;P={items:placeItems(),pick:[],ord:[],review:false,k:0,c:Array(12).fill(0),done:Array(12).fill(0)};placeQ()}
+const nav=(k,has)=>`<div class="nav">${k?'<button class="btn alt" id="qprev">‹ ข้อก่อนหน้า</button>':'<span></span>'}${has?'<button class="btn alt" id="qnext">ข้อถัดไป ›</button>':''}</div>`;
+const opts=(q,ord,sel,key)=>`<div class="opts">${ord.map(j=>`<button class="ko${sel===j?' sel':''}" data-${key}="${j==0?1:0}" data-i="${j}">${q[1][j]}</button>`).join('')}<button class="${sel===-1?'sel':''}" data-${key}="0" data-i="-1">ยังไม่รู้</button></div>`;
+const review=(list,n)=>`<h3>ตอบครบ ${n} ข้อแล้ว</h3><p>ถ้าไม่แน่ใจข้อไหน แตะเลขข้อเพื่อกลับไปแก้ได้ แล้วค่อยกดส่งคำตอบ<br><small>ช่องเส้นประ คือข้อที่ตอบว่า “ยังไม่รู้”</small></p><div class="nums">${list.map((v,i)=>`<button data-jump="${i}" class="${v<0?'skip':''}">${i+1}</button>`).join('')}</div><button class="btn" id="qsubmit">ส่งคำตอบ ดูผลคะแนน</button>`;
+function placeQ(){if(P.k>=P.items.length){P.review=true;$('quiz').innerHTML=review(P.pick,30)+'<br><button class="back" id="again">‹ ออกจากแบบทดสอบ</button>';$('test').scrollTop=0;return}
+ const{b,q}=P.items[P.k];P.ord[P.k]=P.ord[P.k]||shuf(q[1].map((x,i)=>i));
+ $('quiz').innerHTML=`<div class="prog"><i style="width:${P.k/30*100}%"></i></div><p style="color:var(--mute);margin:6px 0">ข้อ ${P.k+1}/30 · ระดับ <b style="color:${BOOKS[b].c}">${BOOKS[b].id}</b></p><div class="q ko">${q[0]}</div>${opts(q,P.ord[P.k],P.pick[P.k],'p')}${nav(P.k,P.pick[P.k]!==undefined)}<button class="back" id="again">‹ ออกจากแบบทดสอบ</button>`}
 const passB=i=>P.c[i]>=2;
-function placeAnswer(v){const b=P.items[P.k].b;P.c[b]+=v;P.done[b]++;P.k++;
- if(P.k>=P.items.length)return placeResult();
- placeQ()}
+function placeAnswer(j){P.pick[P.k]=j;P.k=P.review?P.items.length:P.k+1;placeQ()}
+function placeSubmit(){P.c=Array(12).fill(0);P.done=Array(12).fill(0);P.items.forEach((it,k)=>{P.done[it.b]++;if(P.pick[k]===0)P.c[it.b]++});placeResult()}
 function placeResult(){
  let r=BOOKS.findIndex((x,i)=>!passB(i)&&(i==11||!passB(i+1)||P.c[i]==0));const top=r<0;if(top)r=11;
- const b=BOOKS[r],score=P.c.reduce((a,x)=>a+x,0);R={i:r,score:'คะแนน '+score+' / 30',parts:BOOKS.map((x,i)=>[x.id,P.done[i]?P.c[i]+'/'+NQ[i]:'–'])};const gr=b.units.flatMap(u=>u.g.map(g=>g)).slice(0,5),voc=gr.length?[]:b.units.slice(0,5),nx=BOOKS[r+1];
+ const b=BOOKS[r],score=P.c.reduce((a,x)=>a+x,0);R={i:r,tally:tally(P.pick),score:'ได้ '+score+' / 30 คะแนน',parts:BOOKS.map((x,i)=>[x.id,P.done[i]?P.c[i]+'/'+NQ[i]:'–'])};const gr=b.units.flatMap(u=>u.g.map(g=>g)).slice(0,5),voc=gr.length?[]:b.units.slice(0,5),nx=BOOKS[r+1];
  $('quiz').innerHTML=`<div class="res" style="--c:${b.c}"><p style="color:var(--mute);margin:0">ผลการประเมิน</p>
  <div class="dial" style="--p:${score/30*100}"><div><strong id="num">0</strong><small>จาก 30 คะแนน</small></div></div>
+ ${tallyBox(P.pick)}
+ <h3>${top?'คุณผ่านถึงระดับสูงสุด ทบทวนต่อที่':'คุณเหมาะกับ'} 서울대 한국어+ ${b.id}</h3>
  ${b.cover?`<img class="cover pop" src="${b.cover}" alt="ปกเล่ม ${b.id}">`:''}
- <h3>${top?'คุณผ่านถึงระดับสูงสุด ทบทวนต่อที่':'คุณเหมาะกับ'} 서울대 한국어+ ${b.id}</h3><p><strong style="color:${b.c}">${b.lv}</strong><br>${b.about}</p>
+ <p><strong style="color:${b.c}">${b.lv}</strong><br>${b.about}</p>
  <div class="learn"><strong>ควรเรียนอะไรในเล่มนี้</strong><ul>${gr.length?gr.map(g=>`<li><span class="ko">${g[0]}</span><small>${g[1]}</small></li>`).join(''):voc.map(u=>`<li><span class="ko">${u.k}</span><small>${u.t}</small></li>`).join('')}</ul><strong>เรียนจบแล้วทำได้</strong><ul>${b.can.map(c=>`<li>${c.replace(/^✓\s*/,"")}</li>`).join('')}</ul>${nx?`<p>เล่มถัดไป: <b>${nx.id}</b> · ${nx.lv}</p>`:''}</div>
  ${analysis(r)}
  <div class="bars">${BOOKS.map((x,i)=>`<div class="${i==r?'me':''}"><span><i style="height:${P.done[i]?Math.max(P.c[i]/NQ[i]*100,4):0}%;background:${x.c};animation-delay:${.5+i*.08}s"></i></span><b>${x.id}</b><small>${P.done[i]?P.c[i]+'/'+NQ[i]:'–'}</small></div>`).join('')}</div>
+ ${marksGrid(P.pick)}
  <p style="color:var(--mute);font-size:.9rem">ผลนี้เป็นการประเมินเบื้องต้น บันทึกรูปผลส่งให้แอดมินเพื่อยืนยันระดับได้</p>
  ${saveBox()}
  <button class="btn" data-book="${r}">เปิดเล่ม ${b.id}</button> <button class="btn alt" id="again">ประเมินใหม่</button></div>`;
@@ -3598,6 +3604,10 @@ function analysis(r){
  if(info.note)li.push(`<b>ข้อความถึงครู:</b> ${esc(info.note)}`);
  return `<div class="learn"><strong>วิเคราะห์เพิ่มเติม${info.name?' ของคุณ'+esc(info.name):''}</strong><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div>`}
 let R=null,shot=null;
+const tally=a=>{const ok=a.filter(j=>j===0).length,skip=a.filter(j=>j===-1).length;return{ok,skip,no:a.length-ok-skip,n:a.length}};
+const tallyText=s=>`ถูก ${s.ok} ข้อ · ผิด ${s.no} ข้อ${s.skip?' · ยังไม่รู้ '+s.skip+' ข้อ':''} (ทั้งหมด ${s.n} ข้อ)`;
+const tallyBox=a=>{const s=tally(a);return `<div class="tally"><div class="ok"><b>${s.ok}</b>ถูก</div><div class="no"><b>${s.no}</b>ผิด</div>${s.skip?`<div class="skip"><b>${s.skip}</b>ยังไม่รู้</div>`:''}</div><p class="tnote">ทั้งหมด ${s.n} ข้อ</p>`};
+const marksGrid=a=>`<p class="tnote">ดูรายข้อ: เขียว = ถูก · แดง = ผิด${a.includes(-1)?' · เส้นประ = ยังไม่รู้':''}</p><div class="nums done">${a.map((j,i)=>`<span class="${j===0?'ok':j===-1?'skip':'no'}">${i+1}</span>`).join('')}</div>`;
 const saveBox=()=>`<div class="savebox"><label>ชื่อของคุณ (แอดมินจะได้รู้ว่าเป็นใคร)<input id="sname" maxlength="30" value="${esc(info.name)}"></label><button class="savebtn" id="saveimg">บันทึกรูปผลประเมิน</button><div id="shot"></div></div>`;
 const loadImg=src=>new Promise(res=>{if(!src)return res(null);const i=new Image;i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});
 function wrap(x,t,max){const seg=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('th',{granularity:'word'}).segment(t)].map(p=>p.segment):t.split(/(\s)/),out=[];let l='';
@@ -3613,7 +3623,7 @@ async function drawShot(){
  line('สถาบันสอนภาษาฮงอิก จีเจ',30,'#62615e');line('ผลประเมินระดับภาษาเกาหลี',48,'#1f1f1f',600);
  const d=new Date().toLocaleDateString('th-TH',{dateStyle:'long'}),name=$('sname')?.value.trim()||info.name;
  line((name?'คุณ'+name+' · ':'')+d,32,'#1f1f1f');
- y+=20;line(R.score,56,b.c,600);
+ y+=20;line(R.score,56,b.c,600);if(R.tally)line(tallyText(R.tally),34,'#1f1f1f',600);
  y+=30;if(cover){x.save();x.shadowColor='#0005';x.shadowBlur=30;x.shadowOffsetY=12;x.drawImage(cover,(W-300)/2,y,300,411);x.restore();y+=420}
  line((R.single?'แบบทดสอบเล่ม ':'เหมาะกับ ')+'서울대 한국어+ '+b.id,48,'#1f1f1f',600);line(b.lv,34,b.c,600);line(b.about,30,'#1f1f1f',400,880);
  const extra=[info.dur&&'เรียนมาแล้ว: '+info.dur,info.aim.length&&'เป้าหมาย: '+info.aim.join(', '),info.note&&'ข้อความถึงครู: '+info.note].filter(Boolean);
@@ -3636,17 +3646,20 @@ async function saveImage(){
 async function shareImage(){try{await navigator.share({files:[shot],title:'ผลประเมิน GeeJ'})}catch(e){}}
 function quiz(){
  const dots=solo?'':`<div class="dots">${QUIZ.map((q,i)=>`<span class="${passed.includes(i)?'ok':i==lv?'on':''}">${BOOKS[i].id}</span>`).join('')}</div>`;
- if(!qn)pickSet(lv);
- const q=QUIZ[lv][set[lv]][qn],o=[...q[1]].sort(()=>Math.random()-.5);
- $('quiz').innerHTML=dots+`<div class="q ko">${q[0]}</div><div class="opts">${o.map(x=>`<button class="ko" data-a="${x==q[1][0]?1:0}">${x}</button>`).join('')}<button data-a="0">ยังไม่รู้</button></div><button class="back" id="again">‹ เลือกเล่มใหม่</button><p style="color:var(--mute)">ระดับ ${BOOKS[lv].id} · ข้อ ${qn+1}/${QUIZ[lv][set[lv]].length} · ชุดที่ ${set[lv]+1}/${QUIZ[lv].length} · ข้อนี้${["","ง่าย","ปานกลาง","ยาก"][q[2]]}</p>`;
+ if(!qz){pickSet(lv);qz={pick:[],ord:[],review:false}}
+ const list=QUIZ[lv][set[lv]],n=list.length;
+ if(qn>=n){qz.review=true;$('quiz').innerHTML=dots+review(qz.pick,n)+'<br><button class="back" id="again">‹ เลือกเล่มใหม่</button>';$('test').scrollTop=0;return}
+ const q=list[qn];qz.ord[qn]=qz.ord[qn]||shuf(q[1].map((x,i)=>i));
+ $('quiz').innerHTML=dots+`<div class="q ko">${q[0]}</div>${opts(q,qz.ord[qn],qz.pick[qn],'a')}${nav(qn,qz.pick[qn]!==undefined)}<button class="back" id="again">‹ เลือกเล่มใหม่</button><p style="color:var(--mute)">ระดับ ${BOOKS[lv].id} · ข้อ ${qn+1}/${n} · ชุดที่ ${set[lv]+1}/${QUIZ[lv].length} · ข้อนี้${["","ง่าย","ปานกลาง","ยาก"][q[2]]}</p>`;
 }
-function answer(v){
- right+=v;qn++;
- const n=QUIZ[lv][set[lv]].length;if(qn<n)return quiz();
+let qz=null;
+function answer(j){qz.pick[qn]=j;qn=qz.review?QUIZ[lv][set[lv]].length:qn+1;quiz()}
+function submitQuiz(){
+ const n=QUIZ[lv][set[lv]].length,picks=qz.pick;right=tally(picks).ok;qz=null;
  record(lv,right,n);
  marks.push(`${BOOKS[lv].id}: ${right}/${n}`);
- if(solo){const ok=right>=Math.ceil(n*.75),nx=Math.min(ok?lv+1:lv,BOOKS.length-1),b=BOOKS[nx];R={i:lv,score:'คะแนน '+right+' / '+n,parts:[[BOOKS[lv].id,right+'/'+n]],single:1};
-  $('quiz').innerHTML=`<div class="stamp">${right}/${n}</div><h3>${ok?'ผ่านระดับ '+BOOKS[lv].id+' แล้ว':'แนะนำให้เรียนเล่ม '+BOOKS[lv].id}</h3><p>${ok?(lv==BOOKS.length-1?'ผ่านครบเล่มสูงสุดแล้ว ยอดเยี่ยมมาก ปรึกษาครู GeeJ เรื่องคอร์สขั้นต่อไปได้เลย':'ลองเรียนหรือทดสอบเล่ม '+b.id+' ต่อได้'):b.about}</p>${saveBox()}<button class="btn" data-book="${nx}">เปิดเล่ม ${b.id}</button> <button class="btn alt" id="again">เลือกเล่มอื่น</button>`;return}
+ if(solo){const ok=right>=Math.ceil(n*.75),nx=Math.min(ok?lv+1:lv,BOOKS.length-1),b=BOOKS[nx];R={i:lv,tally:tally(picks),score:'ได้ '+right+' / '+n+' คะแนน',parts:[[BOOKS[lv].id,right+'/'+n]],single:1};
+  $('quiz').innerHTML=`<div class="stamp">${right}/${n}</div>${tallyBox(picks)}<h3>${ok?'ผ่านระดับ '+BOOKS[lv].id+' แล้ว':'แนะนำให้เรียนเล่ม '+BOOKS[lv].id}</h3><p>${ok?(lv==BOOKS.length-1?'ผ่านครบเล่มสูงสุดแล้ว ยอดเยี่ยมมาก ปรึกษาครู GeeJ เรื่องคอร์สขั้นต่อไปได้เลย':'ลองเรียนหรือทดสอบเล่ม '+b.id+' ต่อได้'):b.about}</p>${marksGrid(picks)}${saveBox()}<button class="btn" data-book="${nx}">เปิดเล่ม ${b.id}</button> <button class="btn alt" id="again">เลือกเล่มอื่น</button>`;return}
  const ok=right>=Math.ceil(n*.75);qn=right=0;
  if(ok){passed.push(lv);
   if(lv==BOOKS.length-1){$('quiz').innerHTML=`<div class="stamp">합격</div><h3>ผ่านถึงเล่มสูงสุด 6B</h3><p class="scores">${marks.join(' · ')}</p><p>ปรึกษาครู GeeJ เรื่องคอร์สขั้นต่อไปได้เลย</p><button class="btn alt" id="again">ประเมินใหม่</button>`;return}
@@ -3658,21 +3671,25 @@ function answer(v){
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
  if(t.id=='fab'||t.id=='start'){menu();quizShow(true)}
- else if(d.start!==undefined){solo=false;lv=+d.start;qn=right=0;passed=[];failed=[];marks=[];quiz()}
+ else if(d.start!==undefined){solo=false;lv=+d.start;qz=null;qn=right=0;passed=[];failed=[];marks=[];quiz()}
  else if(t.id=='manual')manual();
  else if(t.id=='basics')basics();
  else if(t.id=='qclose')quizShow(false);
  else if(d.book!==undefined){if(t.closest('#test'))quizShow(false);opener=d.book;if(t.classList.contains('book')){t.classList.add('opening');setTimeout(()=>{t.classList.remove('opening');open(+d.book)},450)}else open(+d.book)}
  else if(d.tab!==undefined){cur=BOOKS[d.tab];at=0;open(+d.tab)}
  else if(d.page){at=+d.page;render(1)}
- else if(d.a!==undefined)answer(+d.a);
- else if(d.p!==undefined)placeAnswer(+d.p);
+ else if(d.a!==undefined)answer(+d.i);
+ else if(d.p!==undefined)placeAnswer(+d.i);
+ else if(t.id=='qprev'){if(t.closest('#quiz').querySelector('[data-p]')){P.k--;placeQ()}else{qn--;quiz()}}
+ else if(t.id=='qnext'){if(t.closest('#quiz').querySelector('[data-p]')){P.k=P.review?P.items.length:P.k+1;placeQ()}else{qn=qz.review?QUIZ[lv][set[lv]].length:qn+1;quiz()}}
+ else if(d.jump!==undefined){if(qz){qn=+d.jump;quiz()}else{P.k=+d.jump;placeQ()}}
+ else if(t.id=='qsubmit'){if(qz)submitQuiz();else placeSubmit()}
  else if(t.id=='saveimg')saveImage();
  else if(t.id=='shareimg')shareImage();
  else if(t.id=='central')infoForm();
  else if(t.id=='go30'){readInfo();placeStart()}
  else if(t.id=='guide')guide();
- else if(d.pick!==undefined){solo=d.pick!='all';lv=solo?+d.pick:0;qn=right=0;passed=[];marks=[];quiz()}
+ else if(d.pick!==undefined){solo=d.pick!='all';lv=solo?+d.pick:0;qz=null;qn=right=0;passed=[];marks=[];quiz()}
  else if(t.id=='again')menu();
  else if(t.id=='sumbtn')summary();
  else if(t.id=='reset'){rec={};try{localStorage.removeItem('geej-scores')}catch(e){};summary()}
